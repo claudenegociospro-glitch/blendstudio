@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reserva tu cita</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#F1F3F6;--surface:#FFFFFF;--ink:#16243A;--muted:#5B6879;--line:#D3D9E2;--red:#C42B2B;--blue:#2A5AA7;--btn:#C42B2B;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1826;--surface:#182639;--ink:#EEF1F6;--muted:#9BA8B9;--line:#2C3C54;--red:#E24B4B;--blue:#6C9BE0;--btn:#D13A3A;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1826;--surface:#182639;--ink:#EEF1F6;--muted:#9BA8B9;--line:#2C3C54;--red:#E24B4B;--blue:#6C9BE0;--btn:#D13A3A;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.5 "Work Sans",system-ui,sans-serif}
+.bar{overflow:hidden;height:14px}
+.pole{height:14px;width:calc(100% + 80px);background:repeating-linear-gradient(135deg,var(--red) 0 14px,var(--surface) 14px 28px,var(--blue) 28px 42px,var(--surface) 42px 56px);animation:slide 2.5s linear infinite}
+@keyframes slide{to{transform:translateX(-79.2px)}}
+@media (prefers-reduced-motion:reduce){.pole{animation:none}}
+.wrap{max-width:34rem;margin:0 auto;padding:0 1.25rem 3rem}
+h1{font:400 clamp(2.1rem,9vw,3.2rem)/1.05 "Alfa Slab One",Rockwell,Georgia,serif;margin:2rem 0 .6rem}
+.lead{color:var(--muted);margin:0;max-width:30rem}
+h2{font:600 1.05rem/1.3 "Work Sans",system-ui,sans-serif;margin:2rem 0 .75rem}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.opt{border:1.5px solid var(--line);border-radius:10px;background:var(--surface)}
+.opt:disabled{opacity:.4;cursor:not-allowed}
+.opt[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.svc{display:flex;justify-content:space-between;gap:1rem;width:100%;text-align:left;padding:.85rem 1rem;margin-bottom:.5rem}
+.svc small{display:block;opacity:.75}
+.svc b{white-space:nowrap}
+.barbers{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.brb{padding:.85rem 1rem;font-weight:600;text-align:center}
+.days{display:flex;gap:.5rem;overflow-x:auto;padding-bottom:.5rem}
+.day{flex:0 0 auto;min-width:3.9rem;padding:.55rem .4rem;text-align:center;line-height:1.25}
+.day span{display:block;font-size:.8rem;opacity:.8}
+.day strong{font-size:1.15rem}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.6rem,1fr));gap:.5rem}
+.slot{padding:.6rem 0}
+.empty{color:var(--muted);margin:0}
+label{display:block;font-weight:500;margin-bottom:.35rem}
+input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:.7rem .85rem;margin-bottom:1rem}
+textarea{resize:vertical;min-height:4.5rem}
+.btn{display:block;text-align:center;padding:1rem;border-radius:10px;background:var(--btn);color:#fff;font-weight:600;text-decoration:none}
+.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.hint{color:var(--muted);font-size:.9rem;margin:.75rem 0 0}
+</style>
+</head>
+<body>
+<div class="bar" aria-hidden="true"><div class="pole"></div></div>
+<main class="wrap">
+  <h1 id="name">Blend Studio</h1>
+  <p class="lead">Elige barbero, servicio, día y hora. Te llega a mi WhatsApp y te confirmo la cita.</p>
+
+  <h2>Barbero</h2>
+  <div id="barbers" class="barbers"></div>
+
+  <h2>Servicio</h2>
+  <div id="services"></div>
+
+  <h2>Día</h2>
+  <div id="days" class="days"></div>
+
+  <h2>Hora</h2>
+  <div id="slots" class="slots"><p class="empty">Elige primero un día.</p></div>
+
+  <h2>Tus datos</h2>
+  <label for="who">Tu nombre</label>
+  <input id="who" autocomplete="name">
+  <label for="note">Algo que deba saber (opcional)</label>
+  <textarea id="note"></textarea>
+
+  <a id="send" class="btn" target="_blank" rel="noopener" aria-disabled="true">Pedir cita por WhatsApp</a>
+  <p id="hint" class="hint"></p>
+</main>
+<script>
+const CFG={
+  name:"Blend Studio",
+  whatsapp:"34644951288",
+  barbers:["Belmar","Jorge"],
+  services:[
+    {n:"Corte de pelo",min:60,p:0}
+  ],
+  open:17,close:20,step:60,openDays:[5,6],days:21
+};
+const $=s=>document.querySelector(s);
+const st={barber:null,svc:null,day:null,time:null};
+document.title="Reserva tu cita en "+CFG.name;
+$("#name").textContent=CFG.name;
+
+function press(box,el){box.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===el)))}
+
+CFG.barbers.forEach((n,i)=>{
+  const b=document.createElement("button");
+  b.className="opt brb";b.type="button";b.setAttribute("aria-pressed","false");b.textContent=n;
+  b.onclick=()=>{st.barber=i;press($("#barbers"),b);upd()};
+  $("#barbers").appendChild(b);
+});
+
+CFG.services.forEach((s,i)=>{
+  const b=document.createElement("button");
+  b.className="opt svc";b.type="button";b.setAttribute("aria-pressed","false");
+  const l=document.createElement("span");l.textContent=s.n;
+  const sm=document.createElement("small");sm.textContent=s.min+" min";l.appendChild(sm);
+  const p=document.createElement("b");p.textContent=s.p+" €";
+  b.append(l,p);
+  b.onclick=()=>{st.svc=i;press($("#services"),b);upd()};
+  $("#services").appendChild(b);
+});
+
+const wd=new Intl.DateTimeFormat("es-ES",{weekday:"short"});
+for(let i=0;i<CFG.days;i++){
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+i);if(!CFG.openDays.includes(d.getDay()))continue;
+  const b=document.createElement("button");
+  b.className="opt day";b.type="button";b.setAttribute("aria-pressed","false");
+  const a=document.createElement("span");a.textContent=wd.format(d).replace(".","");
+  const n=document.createElement("strong");n.textContent=d.getDate();
+  b.append(a,n);
+  b.onclick=()=>{st.day=d;st.time=null;press($("#days"),b);renderSlots();upd()};
+  $("#days").appendChild(b);
+}
+
+function renderSlots(){
+  const box=$("#slots");box.textContent="";
+  const limit=Date.now()+30*60000;let any=false;
+  for(let m=CFG.open*60;m<CFG.close*60;m+=CFG.step){
+    const d=new Date(st.day);d.setHours(0,m,0,0);
+    if(d.getTime()<=limit)continue;
+    any=true;
+    const t=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+    const b=document.createElement("button");
+    b.className="opt slot";b.type="button";b.textContent=t;b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{st.time=t;press(box,b);upd()};
+    box.appendChild(b);
+  }
+  if(!any){const p=document.createElement("p");p.className="empty";p.textContent="Ya no quedan horas ese día. Prueba con otro.";box.appendChild(p)}
+}
+
+function upd(){
+  const who=$("#who").value.trim();
+  const ok=st.barber!==null&&st.svc!==null&&st.day&&st.time&&who;
+  const a=$("#send");
+  a.setAttribute("aria-disabled",ok?"false":"true");
+  $("#hint").textContent=ok?"La cita queda confirmada cuando te responda por WhatsApp.":"Elige barbero, servicio, día y hora, y escribe tu nombre.";
+  if(!ok){a.removeAttribute("href");return}
+  const f=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"}).format(st.day);
+  const note=$("#note").value.trim();
+  const msg="Hola, soy "+who+". Quiero reservar "+CFG.services[st.svc].n+" con "+CFG.barbers[st.barber]+" el "+f+" a las "+st.time+"."+(note?" "+note:"");
+  a.href="https://wa.me/"+CFG.whatsapp+"?text="+encodeURIComponent(msg);
+}
+$("#who").addEventListener("input",upd);
+$("#note").addEventListener("input",upd);
+$("#send").addEventListener("click",e=>{if($("#send").getAttribute("aria-disabled")==="true")e.preventDefault()});
+upd();
+</script>
+</body>
+</html>
